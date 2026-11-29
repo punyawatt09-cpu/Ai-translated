@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2563eb">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>พจนานุกรม EN-TH</title>
+<style>
+  :root { --bg:#f5f7fb; --card:#fff; --text:#1f2937; --muted:#6b7280; --primary:#2563eb; --ok:#16a34a; --bad:#dc2626; --line:#e5e7eb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Noto Sans Thai","Sarabun",sans-serif; background:var(--bg); color:var(--text); }
+  header { background:var(--primary); color:#fff; padding:14px 16px; font-size:18px; font-weight:600; }
+  main { max-width:560px; margin:0 auto; padding:14px; }
+  .tabs { display:flex; gap:8px; margin-bottom:14px; }
+  .tab { flex:1; padding:10px; border:1px solid var(--line); background:var(--card); border-radius:10px; font-size:15px; cursor:pointer; }
+  .tab.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
+  input[type=text] { width:100%; padding:12px; font-size:18px; border:1px solid var(--line); border-radius:10px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+  .chip { padding:7px 14px; border:1px solid var(--line); border-radius:999px; background:#fff; font-size:14px; cursor:pointer; }
+  .chip.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+  button.main { width:100%; padding:12px; font-size:16px; border:0; border-radius:10px; background:var(--primary); color:#fff; cursor:pointer; }
+  button.small { padding:7px 12px; font-size:14px; border:1px solid var(--line); border-radius:8px; background:#fff; cursor:pointer; margin-right:6px; margin-top:8px; }
+  .pos { display:inline-block; font-size:12px; font-weight:600; padding:2px 8px; border-radius:6px; background:#dbeafe; color:#1e40af; }
+  .thai { font-size:20px; margin:6px 0 2px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .letters { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .letter { min-width:34px; padding:6px 8px; text-align:center; font-size:20px; font-weight:600; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .letter.on { background:#fde68a; border-color:#f59e0b; }
+  .hidden { display:none; }
+  .ok { color:var(--ok); font-weight:600; }
+  .bad { color:var(--bad); font-weight:600; }
+  .suggest { cursor:pointer; color:var(--primary); text-decoration:underline; margin-right:10px; }
+  .score { font-size:15px; margin-bottom:10px; }
+</style>
+</head>
+<body>
+<header>📖 พจนานุกรม อังกฤษ → ไทย</header>
+<main>
+  <div class="tabs">
+    <button class="tab active" data-tab="lookup">ค้นคำ</button>
+    <button class="tab" data-tab="practice">ฝึกสะกด</button>
+    <button class="tab" data-tab="history">ประวัติ</button>
+  </div>
+
+  <section id="lookup">
+    <div class="card">
+      <input type="text" id="q" placeholder="พิมพ์คำภาษาอังกฤษ เช่น book" autocapitalize="none" autocomplete="off" spellcheck="false">
+      <div class="chips" id="posChips">
+        <button class="chip active" data-pos="auto">Auto</button>
+        <button class="chip" data-pos="verb">Verb</button>
+        <button class="chip" data-pos="noun">Noun</button>
+        <button class="chip" data-pos="adj">Adj</button>
+        <button class="chip" data-pos="adv">Adv</button>
+      </div>
+      <button class="main" id="searchBtn">ค้นหา</button>
+    </div>
+    <div id="result"></div>
+  </section>
+
+  <section id="practice" class="hidden">
+    <div class="card">
+      <div class="score" id="score">คะแนน: 0 / 0</div>
+      <p class="muted">กด "ฟังเสียง" แล้วพิมพ์คำที่ได้ยิน</p>
+      <button class="small" id="pPlay">🔊 ฟังเสียง</button>
+      <button class="small" id="pHint">💡 ดูความหมาย</button>
+      <p id="pHintText" class="muted"></p>
+      <input type="text" id="pInput" placeholder="พิมพ์คำที่ได้ยิน" autocapitalize="none" autocomplete="off" spellcheck="false">
+      <div style="height:10px"></div>
+      <button class="main" id="pCheck">ตรวจคำตอบ</button>
+      <p id="pResult"></p>
+    </div>
+  </section>
+
+  <section id="history" class="hidden">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b>คำที่เคยค้นหา</b>
+        <button class="small" id="hClear" style="margin:0">ลบทั้งหมด</button>
+      </div>
+      <p class="muted">แตะที่คำเพื่อค้นอีกครั้ง ประวัติเก็บไว้ในเครื่องนี้เท่านั้น</p>
+      <div id="hList"></div>
+    </div>
+  </section>
+
+  <p class="muted" style="text-align:center">ต้นแบบ: ตอนนี้มีคำศัพท์ตัวอย่างประมาณ 40 คำ ขั้นต่อไปจะเพิ่มฐานข้อมูลเต็มและถ่ายภาพ</p>
+</main>
+
+<script>
+// ---------- คำศัพท์ตัวอย่าง (ขั้นต่อไปจะแทนด้วยฐานข้อมูลเต็ม) ----------
+const DICT = {
+  book:      [{pos:"noun",th:"หนังสือ",ex:"I read a book."},{pos:"verb",th:"จอง",ex:"I booked a room."}],
+  run:       [{pos:"verb",th:"วิ่ง",ex:"I run every morning."},{pos:"noun",th:"การวิ่ง",ex:"We went for a run."}],
+  beautiful: [{pos:"adj",th:"สวย",ex:"She is beautiful."}],
+  quickly:   [{pos:"adv",th:"อย่างรวดเร็ว",ex:"He ate quickly."}],
+  slowly:    [{pos:"adv",th:"อย่างช้าๆ",ex:"Please speak slowly."}],
+  water:     [{pos:"noun",th:"น้ำ",ex:"I drink water."},{pos:"verb",th:"รดน้ำ",ex:"I water the plants."}],
+  happy:     [{pos:"adj",th:"มีความสุข",ex:"I am happy."}],
+  eat:       [{pos:"verb",th:"กิน",ex:"We eat rice."}],
+  drink:     [{pos:"verb",th:"ดื่ม",ex:"I drink tea."},{pos:"noun",th:"เครื่องดื่ม",ex:"Would you like a drink?"}],
+  love:      [{pos:"verb",th:"รัก",ex:"I love music."},{pos:"noun",th:"ความรัก",ex:"Love is important."}],
+  house:     [{pos:"noun",th:"บ้าน",ex:"This is my house."}],
+  big:       [{pos:"adj",th:"ใหญ่",ex:"It is a big city."}],
+  small:     [{pos:"adj",th:"เล็ก",ex:"A small cat."}],
+  always:    [{pos:"adv",th:"เสมอ",ex:"She always smiles."}],
+  never:     [{pos:"adv",th:"ไม่เคย",ex:"I have never been there."}],
+  often:     [{pos:"adv",th:"บ่อยๆ",ex:"We often walk here."}],
+  very:      [{pos:"adv",th:"มาก",ex:"It is very hot."}],
+  read:      [{pos:"verb",th:"อ่าน",ex:"I read books."}],
+  write:     [{pos:"verb",th:"เขียน",ex:"Write your name."}],
+  speak:     [{pos:"verb",th:"พูด",ex:"Can you speak English?"}],
+  walk:      [{pos:"verb",th:"เดิน",ex:"I walk to school."},{pos:"noun",th:"การเดิน",ex:"Let's go for a walk."}],
+  sleep:     [{pos:"verb",th:"นอนหลับ",ex:"I sleep early."},{pos:"noun",th:"การนอนหลับ",ex:"I need some sleep."}],
+  study:     [{pos:"verb",th:"เรียน, ศึกษา",ex:"I study English."},{pos:"noun",th:"การศึกษา, การเรียน",ex:"The study was long."}],
+  learn:     [{pos:"verb",th:"เรียนรู้",ex:"I learn new words."}],
+  open:      [{pos:"verb",th:"เปิด",ex:"Open the door."},{pos:"adj",th:"เปิดอยู่",ex:"The shop is open."}],
+  school:    [{pos:"noun",th:"โรงเรียน",ex:"The school is near."}],
+  teacher:   [{pos:"noun",th:"ครู",ex:"My teacher is kind."}],
+  friend:    [{pos:"noun",th:"เพื่อน",ex:"She is my friend."}],
+  food:      [{pos:"noun",th:"อาหาร",ex:"Thai food is delicious."}],
+  word:      [{pos:"noun",th:"คำ",ex:"Learn a new word."}],
+  city:      [{pos:"noun",th:"เมือง",ex:"Bangkok is a big city."}],
+  computer:  [{pos:"noun",th:"คอมพิวเตอร์",ex:"I use a computer."}],
+  good:      [{pos:"adj",th:"ดี",ex:"This is good."}],
+  well:      [{pos:"adv",th:"ดี, อย่างดี",ex:"He speaks well."},{pos:"noun",th:"บ่อน้ำ",ex:"They dug a well."}],
+  fast:      [{pos:"adj",th:"เร็ว",ex:"A fast car."},{pos:"adv",th:"อย่างรวดเร็ว",ex:"He runs fast."}],
+  careful:   [{pos:"adj",th:"ระมัดระวัง",ex:"Be careful."}],
+  carefully: [{pos:"adv",th:"อย่างระมัดระวัง",ex:"Drive carefully."}],
+  difficult: [{pos:"adj",th:"ยาก",ex:"The test is difficult."}],
+  easy:      [{pos:"adj",th:"ง่าย",ex:"It is easy."}],
+  tired:     [{pos:"adj",th:"เหนื่อย",ex:"I am tired."}]
+};
+const POS_LABEL = {verb:"Verb (กริยา)", noun:"Noun (นาม)", adj:"Adj (คุณศัพท์)", adv:"Adv (กริยาวิเศษณ์)"};
+const WORDS = Object.keys(DICT);
+
+// ---------- เสียง ----------
+function speak(text, rate) {
+  if (!("speechSynthesis" in window)) { alert("เบราว์เซอร์นี้ไม่รองรับการอ่านออกเสียง"); return null; }
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US"; u.rate = rate || 0.9;
+  speechSynthesis.speak(u);
+  return u;
+}
+function spellOut(word, container) {
+  if (!("speechSynthesis" in window)) { alert("เบราว์เซอร์นี้ไม่รองรับการอ่านออกเสียง"); return; }
+  speechSynthesis.cancel();
+  const boxes = container.querySelectorAll(".letter");
+  [...word].forEach((ch, i) => {
+    const u = new SpeechSynthesisUtterance(ch);
+    u.lang = "en-US"; u.rate = 0.7;
+    u.onstart = () => { boxes.forEach(b => b.classList.remove("on")); if (boxes[i]) boxes[i].classList.add("on"); };
+    if (i === word.length - 1) u.onend = () => boxes.forEach(b => b.classList.remove("on"));
+    speechSynthesis.speak(u);
+  });
+}
+
+// ---------- ตรวจคำผิด (Levenshtein) ----------
+function lev(a, b) {
+  const dp = Array.from({length:a.length+1}, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++)
+      dp[i][j] = Math.min(dp[i-1][j]+1, dp[i][j-1]+1, dp[i-1][j-1] + (a[i-1]===b[j-1]?0:1));
+  return dp[a.length][b.length];
+}
+function suggest(w) {
+  return WORDS.map(x => [x, lev(w, x)]).filter(p => p[1] <= 2).sort((a,b) => a[1]-b[1]).slice(0,4).map(p => p[0]);
+}
+
+// ---------- ค้นคำ ----------
+let curPos = "auto";
+const $ = s => document.querySelector(s);
+document.querySelectorAll("#posChips .chip").forEach(c => c.onclick = () => {
+  document.querySelectorAll("#posChips .chip").forEach(x => x.classList.remove("active"));
+  c.classList.add("active"); curPos = c.dataset.pos;
+  if ($("#q").value.trim()) search(false);
+});
+
+// ---------- ประวัติคำค้นหา (เก็บใน localStorage ของเครื่อง) ----------
+const HKEY = "dict_history_v1";
+function loadHistory() { try { return JSON.parse(localStorage.getItem(HKEY)) || []; } catch (e) { return []; } }
+function saveHistory(h) { try { localStorage.setItem(HKEY, JSON.stringify(h)); } catch (e) {} }
+function addHistory(w) {
+  const h = loadHistory();
+  const i = h.findIndex(x => x.w === w);
+  if (i >= 0) { const it = h.splice(i, 1)[0]; it.n++; it.t = Date.now(); h.unshift(it); }
+  else h.unshift({w: w, n: 1, t: Date.now()});
+  saveHistory(h.slice(0, 500));
+  renderHistory();
+}
+function renderHistory() {
+  const h = loadHistory();
+  const box = $("#hList");
+  if (!h.length) { box.innerHTML = '<p class="muted">ยังไม่มีประวัติ ลองค้นคำแรกดูครับ</p>'; return; }
+  box.innerHTML = h.map(it => {
+    const e = DICT[it.w];
+    const th = e ? e.map(x => x.th).join(" / ") : "";
+    const d = new Date(it.t).toLocaleDateString("th-TH", {day:"numeric", month:"short"});
+    return `<div style="display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)">
+      <div class="hOpen" data-w="${esc(it.w)}" style="flex:1;cursor:pointer">
+        <div style="font-size:18px;font-weight:600">${esc(it.w)}</div>
+        <div class="muted">${esc(th)}</div>
+        <div class="muted">ค้น ${it.n} ครั้ง · ล่าสุด ${d}</div>
+      </div>
+      <button class="small hDel" data-w="${esc(it.w)}" style="margin:0">ลบ</button>
+    </div>`;
+  }).join("");
+}
+$("#hList").addEventListener("click", ev => {
+  const del = ev.target.closest(".hDel");
+  if (del) { saveHistory(loadHistory().filter(x => x.w !== del.dataset.w)); renderHistory(); return; }
+  const op = ev.target.closest(".hOpen");
+  if (op) { $("#q").value = op.dataset.w; showTab("lookup"); search(false); }
+});
+$("#hClear").onclick = () => { if (confirm("ลบประวัติทั้งหมด?")) { saveHistory([]); renderHistory(); } };
+
+function esc(s) { return s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function search(record) {
+  const w = $("#q").value.trim().toLowerCase();
+  const out = $("#result");
+  if (!w) { out.innerHTML = ""; return; }
+  const entries = DICT[w];
+  if (!entries) {
+    const sg = suggest(w);
+    out.innerHTML = `<div class="card"><p>ไม่พบคำว่า <b>${esc(w)}</b> ในพจนานุกรมตัวอย่าง</p>` +
+      (sg.length ? `<p class="muted">คุณหมายถึง: ${sg.map(s => `<span class="suggest" data-w="${s}">${s}</span>`).join("")}</p>` : "") + `</div>`;
+    out.querySelectorAll(".suggest").forEach(el => el.onclick = () => { $("#q").value = el.dataset.w; search(); });
+    return;
+  }
+  const list = curPos === "auto" ? entries : entries.filter(e => e.pos === curPos);
+  if (!list.length) {
+    const have = entries.map(e => e.pos).join(", ");
+    out.innerHTML = `<div class="card"><p><b>${esc(w)}</b> ไม่มีความหมายประเภท ${curPos}</p><p class="muted">ประเภทที่มี: ${have}</p></div>`;
+    return;
+  }
+  out.innerHTML = `<div class="card"><div style="font-size:24px;font-weight:700">${esc(w)}</div>
+    <button class="small" id="bSay">🔊 อ่านออกเสียง</button>
+    <button class="small" id="bSpell">🔤 สะกดทีละตัว</button>
+    <div class="letters" id="letters">${[...w].map(c => `<div class="letter">${esc(c.toUpperCase())}</div>`).join("")}</div></div>` +
+    list.map(e => `<div class="card"><span class="pos">${POS_LABEL[e.pos]}</span>
+      <div class="thai">${esc(e.th)}</div><div class="muted">${esc(e.ex)}</div></div>`).join("");
+  if (record !== false) addHistory(w);
+  $("#bSay").onclick = () => speak(w);
+  $("#bSpell").onclick = () => spellOut(w, $("#letters"));
+}
+$("#searchBtn").onclick = search;
+$("#q").addEventListener("keydown", e => { if (e.key === "Enter") search(); });
+
+// ---------- ฝึกสะกด ----------
+let target = "", right = 0, total = 0;
+function nextWord() {
+  target = WORDS[Math.floor(Math.random() * WORDS.length)];
+  $("#pInput").value = ""; $("#pResult").innerHTML = ""; $("#pHintText").textContent = "";
+  speak(target, 0.8);
+}
+$("#pPlay").onclick = () => { if (!target) nextWord(); else speak(target, 0.8); };
+$("#pHint").onclick = () => { if (target) $("#pHintText").textContent = DICT[target].map(e => e.th).join(" / "); };
+$("#pCheck").onclick = () => {
+  if (!target) { nextWord(); return; }
+  const a = $("#pInput").value.trim().toLowerCase();
+  if (!a) return;
+  total++;
+  if (a === target) { right++; $("#pResult").innerHTML = `<span class="ok">ถูกต้อง! ${esc(target)}</span>`; }
+  else { $("#pResult").innerHTML = `<span class="bad">ยังไม่ถูก</span> คำที่ถูกคือ <b>${esc(target)}</b>`; }
+  $("#score").textContent = `คะแนน: ${right} / ${total}`;
+  setTimeout(nextWord, 2000);
+};
+
+// ---------- แท็บ ----------
+function showTab(name) {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x.dataset.tab === name));
+  ["lookup", "practice", "history"].forEach(id => $("#" + id).classList.toggle("hidden", id !== name));
+  if (name === "history") renderHistory();
+}
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => showTab(t.dataset.tab));
+renderHistory();
+
+// ---------- ลงทะเบียน service worker (ใช้ออฟไลน์) ----------
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
