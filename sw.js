@@ -1,5 +1,5 @@
-const CACHE = "dict-v2";
-const FILES = ["./", "./index.html", "./manifest.json", "./icon.svg"];
+const CACHE = "dict-v3";
+const FILES = ["./", "./index.html", "./manifest.json", "./icon.svg", "./words.js"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));

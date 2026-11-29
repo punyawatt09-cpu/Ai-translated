@@ -86,9 +86,10 @@
     </div>
   </section>
 
-  <p class="muted" style="text-align:center">ต้นแบบ: ตอนนี้มีคำศัพท์ตัวอย่างประมาณ 40 คำ ขั้นต่อไปจะเพิ่มฐานข้อมูลเต็มและถ่ายภาพ</p>
+  <p class="muted" style="text-align:center" id="footer"></p>
 </main>
 
+<script src="words.js"></script>
 <script>
 // ---------- คำศัพท์ตัวอย่าง (ขั้นต่อไปจะแทนด้วยฐานข้อมูลเต็ม) ----------
 const DICT = {
@@ -134,7 +135,11 @@ const DICT = {
   tired:     [{pos:"adj",th:"เหนื่อย",ex:"I am tired."}]
 };
 const POS_LABEL = {verb:"Verb (กริยา)", noun:"Noun (นาม)", adj:"Adj (คุณศัพท์)", adv:"Adv (กริยาวิเศษณ์)"};
+// รวมคำจาก words.js (คำที่มีตัวอย่างประโยคด้านบนมีลำดับความสำคัญก่อน)
+if (typeof EXTRA !== "undefined") for (const k in EXTRA) if (!DICT[k]) DICT[k] = EXTRA[k];
 const WORDS = Object.keys(DICT);
+const footerEl = document.getElementById("footer");
+if (footerEl) footerEl.textContent = "ต้นแบบ: ตอนนี้มีคำศัพท์ " + WORDS.length + " คำ ขั้นต่อไปจะเพิ่มฐานข้อมูลเต็มและถ่ายภาพ";
 
 // ---------- เสียง ----------
 function speak(text, rate) {
@@ -242,7 +247,7 @@ function search(record) {
     <button class="small" id="bSpell">🔤 สะกดทีละตัว</button>
     <div class="letters" id="letters">${[...w].map(c => `<div class="letter">${esc(c.toUpperCase())}</div>`).join("")}</div></div>` +
     list.map(e => `<div class="card"><span class="pos">${POS_LABEL[e.pos]}</span>
-      <div class="thai">${esc(e.th)}</div><div class="muted">${esc(e.ex)}</div></div>`).join("");
+      <div class="thai">${esc(e.th)}</div><div class="muted">${esc(e.ex || "")}</div></div>`).join("");
   if (record !== false) addHistory(w);
   $("#bSay").onclick = () => speak(w);
   $("#bSpell").onclick = () => spellOut(w, $("#letters"));
